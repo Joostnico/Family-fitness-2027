@@ -41,6 +41,7 @@ test('Family Fitness database policies and notification delivery', async (t) => 
   `);
   await db.exec(await readFile(migrationUrl, 'utf8'));
   await db.exec(await readFile(new URL('../supabase/migrations/005_strength_log.sql',import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../supabase/migrations/006_december_kickoff.sql',import.meta.url), 'utf8'));
   await db.query('insert into auth.users values ($1), ($2), ($3)', [owner, relative, stranger]);
 
   async function asRole(role, user = '') {
@@ -197,6 +198,14 @@ test('Family Fitness database policies and notification delivery', async (t) => 
     assert.equal(await count('ff_private.deliveries'), 0);
     const tables = (await db.query("select tablename from pg_publication_tables where pubname='supabase_realtime' order by tablename")).rows;
     assert.deepEqual(tables.map(t => t.tablename), ['ff_days','ff_groups','ff_members','ff_posts','ff_replies']);
+  });
+
+  await t.test('December kickoff accepts dated check-ins from the first challenge day',async()=>{
+    await asRole('authenticated',owner);
+    const insert="insert into public.ff_days(group_id, day, level, minutes, kind, zone,exercise_key,effort_unit,effort) values($1,$2,1,1,'training','Europe/Amsterdam',$3,$4,$5)";
+    await denied(insert,[group,'2026-12-09','lightWallSit','seconds',10],'23514');
+    await db.query(insert,[group,'2026-12-10','lightWallSit','seconds',10]);
+    await db.query(insert,[group,'2026-12-11','wallPushup','reps',5]);
   });
 
   await t.test('Strength measures are atomic with a check-in and retain group privacy',async()=>{
