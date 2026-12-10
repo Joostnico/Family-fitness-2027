@@ -40,6 +40,7 @@ test('Family Fitness database policies and notification delivery', async (t) => 
     alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
   `);
   await db.exec(await readFile(migrationUrl, 'utf8'));
+  await db.exec(await readFile(new URL('../supabase/migrations/005_strength_log.sql',import.meta.url), 'utf8'));
   await db.query('insert into auth.users values ($1), ($2), ($3)', [owner, relative, stranger]);
 
   async function asRole(role, user = '') {
@@ -196,5 +197,17 @@ test('Family Fitness database policies and notification delivery', async (t) => 
     assert.equal(await count('ff_private.deliveries'), 0);
     const tables = (await db.query("select tablename from pg_publication_tables where pubname='supabase_realtime' order by tablename")).rows;
     assert.deepEqual(tables.map(t => t.tablename), ['ff_days','ff_groups','ff_members','ff_posts','ff_replies']);
+  });
+
+  await t.test('Strength measures are atomic with a check-in and retain group privacy',async()=>{
+   const insert="insert into public.ff_days(group_id, day, level, minutes, kind, zone,exercise_key,effort_unit,effort) values($1,'2027-02-01',2,3,$2,'Europe/Amsterdam',$3,$4,$5)";
+   await asRole('authenticated',owner);
+   await denied(insert,[group,'training','row','reps',0],'23514');
+   await denied(insert,[group,'own','row','reps',5],'23514');
+   await denied(insert,[group,'training','row',null,7],'23514');
+   await db.query(insert,[group,'training','row','reps',18]);
+   assert.equal(await scalar("select effort from public.ff_days where day='2027-02-01'"),18);
+   await asRole('authenticated',stranger);
+   assert.equal(await scalar("select count(*)::int from public.ff_days where day='2027-02-01'"),0);
   });
 });
