@@ -1,6 +1,6 @@
 const prefix='family-fitness-'+self.registration.scope+'-';
-const cacheName=prefix+'v2';
-const shell=['./','./index.html','./style.css','./app.mjs','./views.mjs','./api.mjs','./program.mjs','./manifest.webmanifest','./vendor/supabase.js','./icons/icon-192.png','./icons/icon-180.png','./icons/icon-512.png','./icons/maskable-512.png',...['trail','chest','ankle','shoulders','walk'].map(n=>'./art/'+n+'.svg')];
+const cacheName=prefix+'strength-v1';
+const shell=['./','./index.html','./style.css','./app.mjs','./views.mjs','./api.mjs','./program.mjs','./strength.mjs','./manifest.webmanifest','./vendor/supabase.js','./icons/icon-192.png','./icons/icon-180.png','./icons/icon-512.png','./icons/maskable-512.png',...['trail','chest','ankle','shoulders','walk'].map(n=>'./art/'+n+'.svg')];
 const known=new Set(shell.map(p=>new URL(p,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(shell))));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==cacheName)await caches.delete(key);await self.clients.claim()})()));
