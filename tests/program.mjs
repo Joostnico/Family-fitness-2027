@@ -27,6 +27,19 @@ import { exercises, illustration, months, monthlyEffort, goal, localDay, zones, 
   assert.equal(goal('2027-12-01',1).exercise,'inclinePlank');assert.equal(goal('2027-12-02',1).exercise,'bandRow');
   assert.equal(daysInMonth('2028-02'),29);
  });
+ test('December 2026 rotates wall sits, push-ups and recovery until New Year',()=>{
+  const wall=['lightWallSit','wallSit','wallSit'],push=['wallPushup','inclinePushup','floorPushup'];
+  for(let n=10;n<=31;n++)for(let level=1;level<=3;level++){
+   const g=goal('2026-12-'+n,level),phase=(n-10)%3;
+   assert.equal(g.rest,phase===2);
+   if(!g.rest){
+    assert.equal(g.exercise,(phase===0?wall:push)[level-1]);
+    assert.equal(g.unit,phase===0?'seconds':'reps');
+    assert.equal(g.daily,(phase===0?[10,20,30]:[5,8,12])[level-1]);
+    assert.ok(illustration(g.exercise).includes('<svg'));
+   }
+  }
+ });
  test('Monthly progress counts the selected level, unit and exercise only',()=>{
   const row={day:'2027-02-01',level:2,exercise_key:'row',kind:'training',effort_unit:'reps',effort:14};
   const rows=[row,{...row,effort:7},{...row,level:3},{...row,day:'2028-02-06'},{...row,exercise_key:'bandRow'},{...row,effort_unit:'seconds'},{...row,kind:'own'},{day:'2027-02-02',level:2,minutes:3}];
