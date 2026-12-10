@@ -1,6 +1,6 @@
 import {s,tr,ix,esc,btn,link,today,date,levels,amount,views,groupName,mine} from './views.mjs';
 import {db,data,all,photoUrl,savePost,setPush} from './api.mjs';
-import {goal,exercises,illustration,localDay} from './program.mjs';
+import {firstDay,firstDayOfMonth,goal,exercises,illustration,localDay} from './program.mjs';
 const $=selector=>document.querySelector(selector);
  const content=$('#content'), dialog=$('#dialog'), formbody=$('#dialog-body');
  let lastSnapshot='',activeChannel,request=0,groupRequest=0,tickNotice,refreshDelay,renderPending=false,authID;
@@ -127,11 +127,11 @@ const $=selector=>document.querySelector(selector);
   const out=$('#clock');if(out){out.textContent=String(Math.floor(timer.seconds/60)).padStart(2,'0')+':'+String(timer.seconds%60).padStart(2,'0');$('#duration').disabled=!!timer.end;$('#duration-sec').disabled=!!timer.end;content.querySelector('[data-act="start"]').disabled=!!timer.end;content.querySelector('[data-act="pause"]').disabled=!timer.end}
  }
  function duration(){const minutes=Math.max(0,Math.floor(Number($('#duration')?.value)||0)),seconds=Math.min(59,Math.max(0,Math.floor(Number($('#duration-sec')?.value)||0)));return Math.max(1,Math.min(10800,minutes*60+seconds))/60}
- function changeMonth(n){const [y,m]=s.day.split('-').map(Number);s.day=new Date(Date.UTC(y,m-1+n,1,12)).toISOString().slice(0,10);render()}
+ function changeMonth(n){const [y,m]=s.day.split('-').map(Number);s.day=firstDayOfMonth(new Date(Date.UTC(y,m-1+n,1,12)).toISOString().slice(0,7));render()}
  async function action(act,b){
   switch(act){
    case 'refresh':return loadGroups();
-   case 'day':s.day=b.dataset.day;return render();case 'month':s.day=b.dataset.ym+'-01';location.hash='calendar';return render();
+   case 'day':s.day=b.dataset.day;return render();case 'month':s.day=firstDayOfMonth(b.dataset.ym);location.hash='calendar';return render();
    case 'prev':return changeMonth(-1);case 'next':return changeMonth(1);
    case 'login':return authDialog();case 'signup':return authDialog('signup');case 'forgot':return authDialog('reset');case 'password':return passwordDialog();
    case 'logout':try{await setPush(false,s.lang)}finally{data(await db.auth.signOut({scope:'local'}));dialog.close();location.hash='home'}return;
@@ -161,8 +161,8 @@ const $=selector=>document.querySelector(selector);
   switch(el.id){
    case 'group':void selectGroup(el.value);return;
    case 'level':s.level=Number(el.value);break;case 'zone':s.zone=el.value;break;case 'own':s.own=el.value==='1';break;
-   case 'stats-month':if(el.validity.valid&&el.value)s.day=el.value+'-01';render();return;
-   case 'year':if(el.validity.valid&&el.value)s.day=el.value+'-01-01';render();return;
+   case 'stats-month':if(el.validity.valid&&el.value)s.day=firstDayOfMonth(el.value);render();return;
+   case 'year':if(el.validity.valid&&el.value)s.day=el.value==='2026'?firstDay:el.value+'-01-01';render();return;
    case 'duration':case 'duration-sec':timer.duration=duration();timer.seconds=Math.round(timer.duration*60);saveTimer();updateClock();return;
    default:return;
   }localStorage.setItem('ff-'+el.id,el.value);render();
