@@ -3,7 +3,7 @@ import {db,data,all,photoUrl,savePost,setPush} from './api.mjs';
 import {goal,exercises,localDay} from './program.mjs';
 const $=selector=>document.querySelector(selector);
  const content=$('#content'), dialog=$('#dialog'), formbody=$('#dialog-body');
- let activeChannel,request=0,groupRequest=0,tickNotice,refreshDelay,renderPending=false,authID;
+ let lastSnapshot='',activeChannel,request=0,groupRequest=0,tickNotice,refreshDelay,renderPending=false,authID;
  let timer={seconds:300,duration:5,end:0};
  try{Object.assign(timer,JSON.parse(sessionStorage.getItem('ff-timer')||'{}'))}catch{}
  const saveTimer=()=>sessionStorage.setItem('ff-timer',JSON.stringify(timer));
@@ -42,10 +42,12 @@ const $=selector=>document.querySelector(selector);
  }
  function safeRender(){if(!dialog.open&&content.contains(document.activeElement)&&document.activeElement.matches('select,input,textarea')){renderPending=true;return}renderPending=false;render()}
  content.addEventListener('focusout',()=>{if(renderPending)setTimeout(safeRender,40)});
- function clearRows(){s.members=[];s.days=[];s.posts=[];s.replies=[]}
+ function clearRows(){lastSnapshot='';s.members=[];s.days=[];s.posts=[];s.replies=[]}
  async function refresh(){const id=++request,g=s.group,u=s.user?.id;if(!g||!u)return;
   try{const [members,days,posts,replies]=await Promise.all([all('ff_members',{group_id:g},'user_id'),all('ff_days',{group_id:g},'day,user_id'),all('ff_posts',{group_id:g}),all('ff_replies',{group_id:g})]);
-   if(id!==request||s.group!==g||u!==s.user?.id)return;Object.assign(s,{members,days,posts,replies,problem:false});safeRender();
+   if(id!==request||s.group!==g||u!==s.user?.id)return;
+   const snapshot=JSON.stringify([members,days,posts,replies]);if(snapshot===lastSnapshot&&!s.problem)return;lastSnapshot=snapshot;
+   Object.assign(s,{members,days,posts,replies,problem:false});safeRender();
   }catch(e){if(id===request){s.problem=true;safeRender()}}
  }
  function queueRefresh(){clearTimeout(refreshDelay);refreshDelay=setTimeout(refresh,200)}
@@ -157,6 +159,7 @@ const $=selector=>document.querySelector(selector);
    default:return;
   }localStorage.setItem('ff-'+el.id,el.value);render();
  });
+ $('#skip').onclick=e=>{e.preventDefault();content.focus()};
  $('#close').onclick=()=>dialog.close();$('#account').onclick=account;$('#language').onclick=()=>{s.lang=tr('en','nl');localStorage.setItem('ff-lang',s.lang);render()};
  window.addEventListener('hashchange',()=>{if(activationFromHash())return;render();content.focus();window.scrollTo(0,0)});
  window.addEventListener('online',()=>{render();void loadGroups()});window.addEventListener('offline',render);
