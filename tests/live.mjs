@@ -60,6 +60,11 @@ const ref='brbfxreljirfovthxwqx',url=`https://${ref}.supabase.co`,key='sb_publis
    assert.equal(ok(await a.from('ff_replies').select('id').eq('post_id',postID),'read reply').length,1);
    console.log('Passed: authenticated Realtime event arrived in second session; reply saved and read by first member.');
    assert.ok((await a.from('ff_days').insert({group_id:isolated,day:'9999-12-31',minutes:1,kind:'training',level:1,zone:'Europe/Amsterdam'})).error);
+   const kickoff={group_id:isolated,day:'2026-12-10',minutes:1,kind:'training',level:1,zone:'Europe/Amsterdam',exercise_key:'lightWallSit',effort_unit:'seconds',effort:10};
+   ok(await a.from('ff_days').insert(kickoff),'log December wall sit');
+   const shared=ok(await b.from('ff_days').select('exercise_key,effort_unit,effort').eq('group_id',isolated).eq('day',kickoff.day).single(),'read December check-in as another family member');
+   assert.deepEqual(shared,{exercise_key:'lightWallSit',effort_unit:'seconds',effort:10});
+   console.log('Passed: December wall sit saved and visible to a second account.');
    assert.ok((await a.rpc('ff_claim')).error);
    console.log('Passed: future check-in blocked and privileged delivery RPC denied to member.');
   }finally{
