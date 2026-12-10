@@ -11,6 +11,7 @@ const $=selector=>document.querySelector(selector);
  const initial=location.hash.match(/^#activate=([A-Za-z0-9_-]{40,100})$/);
  let activation=initial?.[1]||'',authMode='login',recovery=false;
  if(initial)history.replaceState(null,'',location.pathname);
+ function activationFromHash(){const match=location.hash.match(/^#activate=([A-Za-z0-9_-]{43})$/);if(!match)return false;activation=match[1];history.replaceState(null,'',location.pathname);activationDialog();return true}
  function notice(message){clearTimeout(tickNotice);$('#status').textContent=message;tickNotice=setTimeout(()=>$('#status').textContent='',7000)}
  function message(e){const code=e?.code||'',msg=e?.message||String(e);
   if(msg==='NO_PUSH')return tr('Open de geïnstalleerde app op je telefoon en probeer het opnieuw.','Open the installed app on your phone and try again.');
@@ -73,7 +74,7 @@ const $=selector=>document.querySelector(selector);
  }
  function passwordDialog(){modal(`<h2>${tr('Nieuw wachtwoord','New password')}</h2><form data-form="password"><label>${tr('Minimaal 10 tekens','At least 10 characters')}<input type="password" name="password" minlength="10" required autocomplete="new-password"></label><button class="primary">${tr('Wachtwoord opslaan','Save password')}</button></form>`)}
  function activationDialog(){modal(`<h2>${tr('Activeer je familieaccount','Activate your family account')}</h2><p>${tr('Kies je naam voor het familiedashboard en een eigen wachtwoord. Na activatie krijg je je vaste inlognaam.','Choose a display name and your own password. You will receive a permanent login name after activation.')}</p><form data-form="activate"><label>${tr('Naam in je groep','Group display name')}<input name="name" maxlength="50" required autocomplete="given-name"></label><label>${tr('Wachtwoord (minimaal 12 tekens)','Password (at least 12 characters)')}<input name="password" type="password" minlength="12" required autocomplete="new-password"></label><button class="primary">${tr('Account activeren','Activate account')}</button></form>`)}
- function account(){if(!s.user)return authDialog();modal(`<h2>${tr('Mijn account','My account')}</h2><p>${esc(s.user.email)}</p><div class="row">${btn('password',tr('Wachtwoord wijzigen','Change password'))}${btn('logout',tr('Uitloggen op dit toestel','Sign out on this device'))}</div>`)}
+ function account(){if(activation&&!s.user)return activationDialog();if(!s.user)return authDialog();modal(`<h2>${tr('Mijn account','My account')}</h2><p>${esc(s.user.email)}</p><div class="row">${btn('password',tr('Wachtwoord wijzigen','Change password'))}${btn('logout',tr('Uitloggen op dit toestel','Sign out on this device'))}</div>`)}
  function groupForm(join){modal(`<h2>${join?tr('Aansluiten bij je familie','Join your family'):tr('Een groep maken','Create a group')}</h2><form data-form="${join?'join':'group'}"><label>${tr('Je naam in de groep','Your name in the group')}<input name="name" required maxlength="50" autocomplete="given-name"></label><label>${join?tr('Uitnodigingscode','Invitation code'):tr('Groepsnaam','Group name')}<input name="value" required maxlength="${join?36:60}"></label><button class="primary">${join?tr('Aansluiten','Join'):tr('Groep maken','Create group')}</button></form>`)}
  function logDialog(){
   if(!s.user)return authDialog();if(!s.group){location.hash='settings';return}
@@ -85,8 +86,9 @@ const $=selector=>document.querySelector(selector);
   const f=new FormData(form),value=k=>String(f.get(k)||'').trim(),password=String(f.get('password')||'');
   switch(form.dataset.form){
    case 'activate':{
+    if(new TextEncoder().encode(password).length>72){$('#form-error').textContent=tr('Kies een korter wachtwoord (maximaal 72 bytes).','Choose a shorter password (up to 72 bytes).');return}
     const r=await db.functions.invoke('family-activate',{body:{code:activation,name:value('name'),password}});
-    if(r.error){throw Error(tr('Activatie mislukt','Activation failed'))}
+    if(r.error){$('#form-error').textContent=tr('Activatie mislukt. Controleer of je de juiste, ongebruikte link hebt. Probeer bij een verbindingsfout opnieuw met hetzelfde wachtwoord.','Activation failed. Check that you opened the correct unused link. After a connection failure, retry with the same password.');return}
     const login=r.data.login;data(await db.auth.signInWithPassword({email:login,password}));activation='';
     modal(`<h2>${tr('Je account is klaar','Your account is ready')}</h2><p>${tr('Bewaar je inlognaam voor je volgende bezoek.','Save your login name for your next visit.')}</p><p><strong>${esc(login)}</strong></p>`);return;
    }
@@ -123,6 +125,13 @@ const $=selector=>document.querySelector(selector);
    case 'logout':try{await setPush(false,s.lang)}finally{data(await db.auth.signOut({scope:'local'}));dialog.close();location.hash='home'}return;
    case 'large':s.large=!s.large;localStorage.setItem('ff-large',s.large?'1':'0');return render();
    case 'newgroup':return groupForm(false);case 'joingroup':return groupForm(true);
+   case 'enrol':{
+    const code=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code));
+    const digest=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+    data(await db.rpc('ff_add_activation',{g:s.group,digest}));
+    return modal('<h2>'+tr('Persoonlijke activatielink','Personal activation link')+'</h2><p>'+tr('Deel deze link privé met één nieuw groepslid. Hij is zeven dagen geldig.','Share this link privately with one new member. It expires in seven days.')+'</p><label>'+tr('Link om te kopiëren','Link to copy')+'<input readonly value="'+esc(redirect+'#activate='+code)+'"></label>');
+   }
    case 'invite':{const code=data(await db.rpc('ff_invite',{g:s.group}));return modal(`<h2>${tr('Uitnodigingscode','Invitation code')}</h2><p>${tr('Deel deze code privé met de mensen die mogen aansluiten. Deze code is zeven dagen geldig en vervangt de vorige.','Share this code privately with people who may join. It lasts seven days and replaces the previous code.')}</p><label>${tr('Code om te kopiëren','Code to copy')}<input readonly value="${esc(code)}"></label>`)}
    case 'pushon':case 'pushoff':await setPush(act==='pushon',s.lang);return notice(act==='pushon'?tr('Meldingen staan aan op dit toestel.','Notifications enabled on this device.'):tr('Meldingen staan uit op dit toestel.','Notifications disabled on this device.'));
    case 'log':return logDialog();case 'compose':return compose();case 'reply':return compose(b.dataset.post);
@@ -147,7 +156,7 @@ const $=selector=>document.querySelector(selector);
   }localStorage.setItem('ff-'+el.id,el.value);render();
  });
  $('#close').onclick=()=>dialog.close();$('#account').onclick=account;$('#language').onclick=()=>{s.lang=tr('en','nl');localStorage.setItem('ff-lang',s.lang);render()};
- window.addEventListener('hashchange',()=>{render();content.focus();window.scrollTo(0,0)});
+ window.addEventListener('hashchange',()=>{if(activationFromHash())return;render();content.focus();window.scrollTo(0,0)});
  window.addEventListener('online',()=>{render();void loadGroups()});window.addEventListener('offline',render);
  let lastDay=today();setInterval(()=>{updateClock();const d=today();if(d!==lastDay){if(s.day===lastDay)s.day=d;lastDay=d;safeRender()}},500);
  setInterval(()=>{if(s.group&&!document.hidden&&s.sync!=='SUBSCRIBED')void refresh()},45000);
