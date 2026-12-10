@@ -4,6 +4,24 @@ function exercise(nl, en, cueNL, cueEN, videoId, source) {
 }
 
 export const exercises = {
+  wallPushup: exercise(
+    "Push-up tegen de muur", "Wall push-up",
+    "Plaats je handen op schouderhoogte tegen de muur. Houd je lijf recht, buig je ellebogen en breng je borst naar de muur. Duw jezelf rustig terug.",
+    "Place your hands on the wall at shoulder height. Keep your body straight as you bend your elbows and bring your chest towards the wall. Press back gently.",
+    "og2ACu3atsk", "Well Newham"
+  ),
+  inclinePushup: exercise(
+    "Push-up tegen het aanrecht", "Countertop push-up",
+    "Zet je handen op een vast aanrecht en stap naar achteren. Houd je lijf recht terwijl je je borst naar de rand laat zakken. Duw rustig terug.",
+    "Place your hands on a fixed countertop and step back. Keep your body straight as you lower your chest towards the edge. Press back up with control.",
+    "yAbg3_pJKvw", "PureGym"
+  ),
+  floorPushup: exercise(
+    "Push-up op de vloer", "Floor push-up",
+    "Steun op handen en tenen. Houd je buik aangespannen en laat je borst beheerst naar de vloer zakken. Duw omhoog terwijl je schouders en heupen samen bewegen.",
+    "Support yourself on your hands and toes. Brace your trunk and lower your chest towards the floor with control. Press up, moving shoulders and hips together.",
+    "Fx2_vTIv9Ec", "Push-up progression"
+  ),
   inclinePlank: exercise(
     "Plank tegen tafel", "Table incline plank",
     "Zet je handen op schouderbreedte op een stevig aanrecht of een tafel die niet kan schuiven. Stap naar achteren tot je lijf van hoofd tot hiel één lijn vormt. Adem rustig door en stap naar voren om te stoppen.",
@@ -246,6 +264,9 @@ function carry(single, heavy) {
 }
 
 const scenes = {
+  wallPushup: () => wall + figure('88,49','98,65','121,101',['87,87','70,66'],['90,82','70,60'],['139,127','152,149'],['148,125','161,148']),
+  inclinePushup: () => bench + figure('93,66','107,79','150,103',['111,97','93,99'],['117,93','103,99'],['177,125','205,149'],['186,124','213,147']),
+  floorPushup: () => figure('80,107','100,111','149,122',['112,137','90,149'],['118,133','100,146'],['181,136','214,149'],['189,135','222,147']),
   inclinePlank: () => bench + figure('99,45','111,60','148,96',['104,78','97,99'],['110,80','106,98'],['174,121','200,148'],['181,119','208,147']),
   plank: () => figure('83,79','101,89','146,105',['99,143','73,146'],['107,140','84,142'],['177,121','217,146'],['185,119','224,143']),
   bandRow: () => '<path d="M75 41v107m0-60 58-4m-58 4 59 3" fill="none" stroke="#ae8438" stroke-width="3"/>' +
