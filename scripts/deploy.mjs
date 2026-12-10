@@ -102,7 +102,7 @@ async function verify() {
      not has_function_privilege('authenticated','public.ff_redeem_dispatch(uuid)','execute') and
      not has_function_privilege('anon','public.ff_redeem_dispatch(uuid)','execute') and
      has_function_privilege('service_role','public.ff_claim()','execute') as privileges,
-     (select count(*)=4 and count(*) filter(where group_owner)=1 from ff_private.activation_slots)
+     (select count(*)=4 and count(*) filter(where group_owner)=1 from ff_private.activation_slots where valid_until is null)
       and not has_table_privilege('authenticated','ff_private.activation_slots','select')
       and not has_function_privilege('authenticated','public.ff_activation_begin(text,text,text)','execute')
       and not has_function_privilege('anon','public.ff_activation_receipt(text,text)','execute')
