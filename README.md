@@ -8,7 +8,7 @@ Family Fitness Challenge 2027
 
 1. Open je persoonlijke activatielink. Kies een weergavenaam en een wachtwoord van minimaal twaalf tekens. Bewaar de inlognaam die daarna verschijnt in je wachtwoordmanager. De vier oorspronkelijke familieleden kunnen in elke volgorde beginnen.
 2. Open **Instellingen**. Kies je niveau en tijdzone. Met **Extra grote tekst** vergroot je de interface. Kies bij revalidatie **Eigen programma van de fysiotherapeut** om je afgesproken activiteit of rustdag te registreren.
-3. Je kalender begint op 1 januari 2027. Je kunt het jaar vooraf bekijken. Vanaf de gekozen dag kun je één keer per persoon en groep je dagdoel afvinken en je herhalingen of actieve seconden vastleggen. De sessietijd in minuten is optioneel. De timer kun je direct gebruiken. Via **Oefeningen** vind je illustraties en links naar Engelstalige instructievideo’s per beweging.
+3. De kalender begint op 10 december 2026 met een ronde van drie dagen: muurzit, push-ups en herstel. Deze ronde herhaalt zich tot en met 31 december. Op 1 januari 2027 begint de plankchallenge. Je kunt het jaar vooraf bekijken. Vanaf de gekozen dag kun je één keer per persoon en groep je dagdoel afvinken en je herhalingen of actieve seconden vastleggen. De sessietijd in minuten is optioneel. De timer kun je direct gebruiken. Via **Oefeningen** vind je illustraties en links naar Engelstalige instructievideo’s per beweging.
 4. Via **Feed → Bericht plaatsen → Foto toevoegen** kun je een foto kiezen of de camera openen. Je bericht en eventuele foto zijn zichtbaar voor de leden van de actieve groep. **Album** verzamelt de foto’s van die groep.
 
 ## Kracht en spieruithoudingsvermogen
