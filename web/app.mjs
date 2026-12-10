@@ -1,6 +1,6 @@
-import {s,tr,ix,esc,btn,link,today,date,levels,views,groupName,mine} from './views.mjs';
+import {s,tr,ix,esc,btn,link,today,date,levels,amount,views,groupName,mine} from './views.mjs';
 import {db,data,all,photoUrl,savePost,setPush} from './api.mjs';
-import {goal,exercises,localDay} from './program.mjs';
+import {goal,exercises,illustration,localDay} from './program.mjs';
 const $=selector=>document.querySelector(selector);
  const content=$('#content'), dialog=$('#dialog'), formbody=$('#dialog-body');
  let lastSnapshot='',activeChannel,request=0,groupRequest=0,tickNotice,refreshDelay,renderPending=false,authID;
@@ -36,7 +36,7 @@ const $=selector=>document.querySelector(selector);
   $('#nav').innerHTML=Object.entries(names()).map(([k,n])=>`<a href="#${k}" ${s.view===k?'aria-current="page"':''}>${n}</a>`).join('');
   const warning=!navigator.onLine?tr('Offline · je kunt het programma bekijken. Opslaan kan zodra je weer online bent.','Offline · you can browse your programme. Reconnect to save.'):s.problem?tr('De groepsgegevens konden niet worden bijgewerkt.','Group data could not be refreshed.'):'';
   content.innerHTML=(warning?`<div class="notice">${warning} ${btn('refresh',tr('Opnieuw proberen','Retry'))}</div>`:'')+views[s.view]();
-  if(s.view==='timer'){ $('#duration').value=timer.duration;updateClock() }
+  if(s.view==='timer'){ $('#duration').value=Math.floor(timer.duration);$('#duration-sec').value=Math.round((timer.duration%1)*60);updateClock() }
   const targets=content.querySelectorAll('img[data-photo]');
   for(const img of targets)photoUrl(img.dataset.photo).then(url=>{if(img.isConnected)img.src=url}).catch(()=>{if(img.isConnected)img.alt=tr('Foto laden mislukt','Could not load photo')});
  }
@@ -80,10 +80,14 @@ const $=selector=>document.querySelector(selector);
  function activationDialog(){modal(`<h2>${tr('Activeer je familieaccount','Activate your family account')}</h2><p>${tr('Kies je naam voor het familiedashboard en een eigen wachtwoord. Na activatie krijg je je vaste inlognaam.','Choose a display name and your own password. You will receive a permanent login name after activation.')}</p><form data-form="activate"><label>${tr('Naam in je groep','Group display name')}<input name="name" maxlength="50" required autocomplete="given-name"></label><label>${tr('Wachtwoord (minimaal 12 tekens)','Password (at least 12 characters)')}<input name="password" type="password" minlength="12" required autocomplete="new-password"></label><button class="primary">${tr('Account activeren','Activate account')}</button></form>`)}
  function account(){if(activation&&!s.user)return activationDialog();if(!s.user)return authDialog();modal(`<h2>${tr('Mijn account','My account')}</h2><p>${esc(s.user.email)}</p><div class="row">${btn('password',tr('Wachtwoord wijzigen','Change password'))}${btn('logout',tr('Uitloggen op dit toestel','Sign out on this device'))}</div>`)}
  function groupForm(join){modal(`<h2>${join?tr('Aansluiten bij je familie','Join your family'):tr('Een groep maken','Create a group')}</h2><form data-form="${join?'join':'group'}"><label>${tr('Je naam in de groep','Your name in the group')}<input name="name" required maxlength="50" autocomplete="given-name"></label><label>${join?tr('Uitnodigingscode','Invitation code'):tr('Groepsnaam','Group name')}<input name="value" required maxlength="${join?36:60}"></label><button class="primary">${join?tr('Aansluiten','Join'):tr('Groep maken','Create group')}</button></form>`)}
+
  function logDialog(){
   if(!s.user)return authDialog();if(!s.group){location.hash='settings';return}
   const day=s.view==='home'?today():s.day,g=goal(day,s.level),kind=s.own?'own':g.rest?'rest':'training';
-  modal(`<h2>${tr('Dagdoel afvinken','Log daily goal')}</h2><p>${date(day)} · ${groupName()}</p><form data-form="log" data-day="${day}"><label>${tr('Wat heb je gedaan?','What did you do?')}<select name="kind">${[['training',tr('Maandchallenge','Monthly challenge')],['own',tr('Eigen programma','My own programme')],['rest',tr('Hersteldag','Recovery day')]].map(([v,n])=>`<option value="${v}" ${v===kind?'selected':''}>${n}</option>`).join('')}</select></label><label>${tr('Werkelijke minuten','Actual minutes')}<input name="minutes" type="number" min="0" max="180" required value="${kind==='training'?g.minutes:0}" ${kind==='rest'?'disabled':''}></label><button class="primary">${tr('Opslaan','Save')}</button></form>`)}
+  const measure=g.unit==='reps'?tr('Uitgevoerde herhalingen','Repetitions completed'):tr('Actieve seconden, alle sets samen','Active seconds across all sets');
+  const kinds=[['training',tr('Maandchallenge','Monthly challenge')],['own',tr('Eigen programma','My own programme')],['rest',tr('Hersteldag','Recovery day')]];
+  modal(`<h2>${tr('Dagdoel afvinken','Log daily goal')}</h2><p>${date(day)} · ${groupName()}</p><form data-form="log" data-day="${day}" data-level="${s.level}"><label>${tr('Wat heb je gedaan?','What did you do?')}<select name="kind">${kinds.map(([v,n])=>`<option value="${v}" ${v===kind?'selected':''}>${n}</option>`).join('')}</select></label><div data-strength ${kind==='training'?'':'hidden'}><p><strong>${exercises[g.exercise].name[ix()]}</strong>${g.daily?' · '+tr('Dagrichtlijn','Daily guide')+' '+amount(g.daily,g.unit):''}</p><label>${measure}<input name="effort" type="number" min="1" max="86400" step="1" required ${kind==='training'?'':'disabled'}></label></div><label>${tr('Sessietijd in minuten (optioneel)','Session time in minutes (optional)')}<input name="minutes" type="number" min="0" max="180" step="1" ${kind==='rest'?'disabled':''}></label><button class="primary">${tr('Opslaan','Save')}</button></form>`);
+ }
  function compose(post){modal(`<h2>${post?tr('Reageer op dit bericht','Reply to this post'):tr('Deel iets met je familie','Share with your family')}</h2><form data-form="${post?'reply':'post'}" data-id="${crypto.randomUUID()}" data-post="${esc(post||'')}"><label>${tr('Bericht','Message')}<textarea name="body" maxlength="${post?500:1500}" required rows="3"></textarea></label>${post?'':`<details><summary>${tr('Foto toevoegen','Add photo')}</summary><label>${tr('Kies een bestaande foto','Choose an existing photo')}<input type="file" name="file" accept="image/*"></label><label>${tr('Maak een foto','Take a photo')}<input type="file" name="camera" accept="image/*" capture="environment"></label></details>`}<button class="primary">${tr('Plaatsen','Post')}</button></form>`)}
  const redirect=location.origin+location.pathname.replace(/index\.html$/,'');
  async function submit(form){
@@ -106,7 +110,11 @@ const $=selector=>document.querySelector(selector);
    case 'group':case 'join':{
     const join=form.dataset.form==='join',gid=data(await db.rpc(join?'ff_join':'ff_new_group',join?{invitation:value('value'),display_name:value('name')}:{group_name:value('value'),display_name:value('name')}));await loadGroups(gid);break;
    }
-   case 'log':{const r=await db.from('ff_days').insert({group_id:s.group,day:form.dataset.day,level:s.level,kind:value('kind'),minutes:value('kind')==='rest'?0:Number(f.get('minutes')),zone:s.zone});if(r.error?.code!=='23505')data(r);await refresh();break}
+   case 'log':{
+    const day=form.dataset.day,level=Number(form.dataset.level),kind=value('kind'),g=goal(day,level);
+    const entry={group_id:s.group,day,level,kind,minutes:kind==='rest'?0:Number(f.get('minutes')),zone:s.zone};
+    if(kind==='training')Object.assign(entry,{exercise_key:g.exercise,effort_unit:g.unit,effort:Number(f.get('effort'))});
+    const r=await db.from('ff_days').insert(entry);if(r.error?.code!=='23505')data(r);await refresh();break}
    case 'reply':{const r=await db.from('ff_replies').insert({id:form.dataset.id,group_id:s.group,post_id:form.dataset.post,body:value('body')});if(r.error?.code!=='23505')data(r);await refresh();break}
    case 'post':await savePost(s.group,s.user.id,value('body'),f.get('camera')?.size?f.get('camera'):f.get('file'),form.dataset.id);await refresh();break;
   }
@@ -116,9 +124,9 @@ const $=selector=>document.querySelector(selector);
   try{await submit(form)}catch(error){err.textContent=message(error)}finally{button.disabled=false}
  });
  function updateClock(){if(timer.end){timer.seconds=Math.max(0,Math.ceil((timer.end-Date.now())/1000));if(!timer.seconds){timer.end=0;saveTimer();notice(tr('Je timer is klaar.','Your timer has finished.'))}}
-  const out=$('#clock');if(out){out.textContent=String(Math.floor(timer.seconds/60)).padStart(2,'0')+':'+String(timer.seconds%60).padStart(2,'0');$('#duration').disabled=!!timer.end;content.querySelector('[data-act="start"]').disabled=!!timer.end;content.querySelector('[data-act="pause"]').disabled=!timer.end}
+  const out=$('#clock');if(out){out.textContent=String(Math.floor(timer.seconds/60)).padStart(2,'0')+':'+String(timer.seconds%60).padStart(2,'0');$('#duration').disabled=!!timer.end;$('#duration-sec').disabled=!!timer.end;content.querySelector('[data-act="start"]').disabled=!!timer.end;content.querySelector('[data-act="pause"]').disabled=!timer.end}
  }
- function duration(){return Math.max(1,Math.min(180,Number($('#duration')?.value)||5))}
+ function duration(){const minutes=Math.max(0,Math.floor(Number($('#duration')?.value)||0)),seconds=Math.min(59,Math.max(0,Math.floor(Number($('#duration-sec')?.value)||0)));return Math.max(1,Math.min(10800,minutes*60+seconds))/60}
  function changeMonth(n){const [y,m]=s.day.split('-').map(Number);s.day=new Date(Date.UTC(y,m-1+n,1,12)).toISOString().slice(0,10);render()}
  async function action(act,b){
   switch(act){
@@ -139,23 +147,23 @@ const $=selector=>document.querySelector(selector);
    case 'invite':{const code=data(await db.rpc('ff_invite',{g:s.group}));return modal(`<h2>${tr('Uitnodigingscode','Invitation code')}</h2><p>${tr('Deel deze code privé met de mensen die mogen aansluiten. Deze code is zeven dagen geldig en vervangt de vorige.','Share this code privately with people who may join. It lasts seven days and replaces the previous code.')}</p><label>${tr('Code om te kopiëren','Code to copy')}<input readonly value="${esc(code)}"></label>`)}
    case 'pushon':case 'pushoff':await setPush(act==='pushon',s.lang);return notice(act==='pushon'?tr('Meldingen staan aan op dit toestel.','Notifications enabled on this device.'):tr('Meldingen staan uit op dit toestel.','Notifications disabled on this device.'));
    case 'log':return logDialog();case 'compose':return compose();case 'reply':return compose(b.dataset.post);
-   case 'exercise':{const k=b.dataset.ex,e=exercises[k];return modal(`<h2>${e.name[ix()]}</h2><img class="art" src="./art/${k}.svg" alt="${esc(e.name[ix()])}"><p>${e.guide[ix()]}</p><a href="${e.video}" target="_blank" rel="noopener noreferrer">${tr('Bekijk de video','Watch the video')} · ${e.link[ix()]}</a>`)}
-   case 'start':if(!timer.end){if(!timer.seconds)timer.seconds=duration()*60;timer.end=Date.now()+timer.seconds*1000}break;
+   case 'exercise':{const k=b.dataset.ex,e=exercises[k];return modal(`<h2>${e.name[ix()]}</h2><div class="movement">${illustration(k)}</div><p>${e.guide[ix()]}</p><a href="${e.video}" target="_blank" rel="noopener noreferrer">${tr('Bekijk de video','Watch the video')} · ${e.link[ix()]}</a>`)}
+   case 'start':if(!timer.end){if(!timer.seconds)timer.seconds=Math.round(duration()*60);timer.end=Date.now()+timer.seconds*1000}break;
    case 'pause':updateClock();timer.end=0;break;
-   case 'reset':timer.end=0;timer.duration=duration();timer.seconds=timer.duration*60;break;
+   case 'reset':timer.end=0;timer.duration=duration();timer.seconds=Math.round(timer.duration*60);break;
    default:return;
   }saveTimer();updateClock();
  }
  document.addEventListener('click',async e=>{const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;b.disabled=true;try{await action(b.dataset.act,b)}catch(err){const el=dialog.open&&$('#form-error');if(el)el.textContent=message(err);else notice(message(err))}finally{b.disabled=false;if(s.view==='timer')updateClock()}});
  document.addEventListener('change',e=>{const el=e.target;
-  if(el.name==='kind'){const minutes=el.form.elements.minutes;minutes.disabled=el.value==='rest';if(minutes.disabled)minutes.value=0;return}
+  if(el.name==='kind'){const training=el.value==='training';el.form.querySelector('[data-strength]').hidden=!training;el.form.elements.effort.disabled=!training;const minutes=el.form.elements.minutes;minutes.disabled=el.value==='rest';if(minutes.disabled)minutes.value=0;return}
   if(el.type==='file'&&el.files.length){const other=el.form.elements[el.name==='file'?'camera':'file'];if(other)other.value='';return}
   switch(el.id){
    case 'group':void selectGroup(el.value);return;
    case 'level':s.level=Number(el.value);break;case 'zone':s.zone=el.value;break;case 'own':s.own=el.value==='1';break;
    case 'stats-month':if(el.validity.valid&&el.value)s.day=el.value+'-01';render();return;
    case 'year':if(el.validity.valid&&el.value)s.day=el.value+'-01-01';render();return;
-   case 'duration':timer.duration=duration();timer.seconds=timer.duration*60;saveTimer();updateClock();return;
+   case 'duration':case 'duration-sec':timer.duration=duration();timer.seconds=Math.round(timer.duration*60);saveTimer();updateClock();return;
    default:return;
   }localStorage.setItem('ff-'+el.id,el.value);render();
  });
