@@ -65,10 +65,13 @@ async function preparePush() {
   const privateKey = scalar.toString('base64url');
   // The SQL function retains existing keys, including after an interrupted release.
   await sql('Initialise encrypted Web Push keys', 'select ff_private.set_push_keys($1::jsonb)', [JSON.stringify({ publicKey, privateKey })]);
+}
+
+async function deployEdge(slug) {
   const form = new FormData();
-  form.append('metadata', JSON.stringify({ name: 'family-push', entrypoint_path: 'index.ts', verify_jwt: false }));
-  form.append('file', new Blob([await readFile(new URL('supabase/functions/family-push/index.ts', repo))], { type: 'application/typescript' }), 'index.ts');
-  await management('Deploy the push service', '/functions/deploy?slug=family-push', 'POST', form);
+  form.append('metadata', JSON.stringify({ name: slug, entrypoint_path: 'index.ts', verify_jwt: false }));
+  form.append('file', new Blob([await readFile(new URL('supabase/functions/' + slug + '/index.ts', repo))], { type: 'application/typescript' }), 'index.ts');
+  await management('Deploy ' + slug, '/functions/deploy?slug=' + slug, 'POST', form);
 }
 
 async function configureAuth() {
@@ -82,7 +85,7 @@ async function configureAuth() {
   if (check.site_url !== app && !(check.uri_allow_list || '').split(',').some(s => s.trim() === app)) {
     throw new Error('The app confirmation redirect is missing');
   }
-  if (!check.smtp_host && !check.mailer_autoconfirm) console.log('Email delivery: check an external-family-address confirmation or provision confirmed accounts in Authentication > Users. The built-in SMTP service has recipient restrictions.');
+  if (!check.smtp_host && !check.mailer_autoconfirm) console.log('The four private activation links work independently of email. For additional email accounts, verify external mail delivery or provision confirmed accounts in Authentication > Users.');
 }
 
 async function verify() {
@@ -99,6 +102,11 @@ async function verify() {
      not has_function_privilege('authenticated','public.ff_redeem_dispatch(uuid)','execute') and
      not has_function_privilege('anon','public.ff_redeem_dispatch(uuid)','execute') and
      has_function_privilege('service_role','public.ff_claim()','execute') as privileges,
+     (select count(*)=4 and count(*) filter(where group_owner)=1 from ff_private.activation_slots)
+      and not has_table_privilege('authenticated','ff_private.activation_slots','select')
+      and not has_function_privilege('authenticated','public.ff_activation_begin(text,text,text)','execute')
+      and not has_function_privilege('anon','public.ff_activation_receipt(text,text)','execute')
+      and exists(select from pg_trigger where tgrelid='auth.users'::regclass and tgname='ff_activate_reserved_user' and tgenabled='O') as activations,
      (select count(*)=1 from cron.job where jobname='ff-deliver-family-push' and active) as scheduler`);
   if (!check || !Object.values(check).every(value => value === true)) throw new Error('Failed database checks: ' + Object.entries(check || {}).filter(([,v]) => v !== true).map(([k]) => k).join(', '));
   console.log('Verified database tables, Realtime publication, private bucket, photo policies, role restrictions and active scheduler.');
@@ -107,18 +115,25 @@ async function verify() {
     if (r.ok && /^[A-Za-z0-9_-]{87}$/.test((await r.json()).publicKey || '')) {
       const rejected = await fetch(edge, { method: 'POST', signal: AbortSignal.timeout(15000) });
       if (rejected.status !== 401) throw new Error('Push dispatch authentication check failed');
-      console.log('Verified public Web Push configuration and rejection of unauthenticated dispatch.');
-      return;
+      const activation = await fetch(edge.replace(/family-push$/, 'family-activate'), {
+        method:'POST', headers:{'Content-Type':'application/json'}, body:'{}', signal:AbortSignal.timeout(15000),
+      });
+      if (activation.status === 400 && (await activation.json()).error === 'input') {
+        console.log('Verified public Web Push configuration, dispatch authentication and activation input checks.');
+        return;
+      }
     }
     await delay(3500);
   }
-  throw new Error('Push service did not return its public key');
+  throw new Error('Edge services did not pass readiness checks');
 }
 
 try {
   if (!token) throw new Error('Add the SUPABASE_ACCESS_TOKEN repository Actions secret, then rerun the workflow.');
   await migrate();
   await preparePush();
+  await deployEdge('family-push');
+  await deployEdge('family-activate');
   await configureAuth();
   await verify();
 } catch (error) {
