@@ -18,6 +18,14 @@ export { exercises, illustration } from './strength.mjs';
   challenge('Gewicht dragen','Loaded carries',seconds('farmerCarry'),seconds('suitcaseCarry'),seconds('heavyCarry')),
   challenge('Adventchallenge','Advent challenge')
  ];
+export const firstDay = '2026-12-10';
+export const decemberKickoff = {
+ name: ['Wall sits en push-ups', 'Wall sits and push-ups'],
+ description: ['10–31 december · Eén dag muurzit, één dag push-ups en één dag herstel. Daarna begint de ronde opnieuw.', '10–31 December · One day of wall sits, one day of push-ups and one recovery day. Then repeat.']
+};
+export function firstDayOfMonth(ym) {
+ return ym === firstDay.slice(0,7) ? firstDay : ym + '-01';
+}
 export function localDay(zone,instant=new Date()){
  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(instant);
  return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');
@@ -26,6 +34,13 @@ export function shiftDay(day,offset){const d=new Date(day+'T12:00:00Z');d.setUTC
 export function daysInMonth(ym){const [y,m]=ym.split('-').map(Number);return new Date(Date.UTC(y,m,0)).getUTCDate()}
 
  export function goal(day,level=1){
+  if(day >= firstDay && day <= '2026-12-31'){
+   const phase = (Number(day.slice(8)) - 10) % 3;
+   const push = phase === 1, rest = phase === 2;
+   const exercise = push ? ['wallPushup','inclinePushup','floorPushup'][level-1] : level === 1 ? 'lightWallSit' : 'wallSit';
+   const daily = rest ? null : (push ? [5,8,12] : [10,20,30])[level-1];
+   return {month:decemberKickoff,exercise,unit:push?'reps':'seconds',daily,rest,target:null,advent:false};
+  }
   const date=new Date(day+'T12:00:00Z');
   const index=date.getUTCMonth(), n=date.getUTCDate(),weekday=date.getUTCDay();
   const advent=index===11;
