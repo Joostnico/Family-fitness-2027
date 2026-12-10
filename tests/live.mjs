@@ -42,11 +42,18 @@ const ref='brbfxreljirfovthxwqx',url=`https://${ref}.supabase.co`,key='sb_publis
    const signed=ok(await b.storage.from('ff-family').createSignedUrl(photo,60),'signed photo');
    const img=await fetch(signed.signedUrl);assert.equal(img.status,200);assert.ok(bytes.equals(Buffer.from(await img.arrayBuffer())));
    console.log('Passed: JPEG upload and download, album post, anonymous and nonmember access denied, private invite and member access.');
+   await b.realtime.setAuth((await b.auth.getSession()).data.session.access_token);
    channel=b.channel('qa-'+randomUUID());
    let received;
    const pending=new Promise(resolve=>{received=resolve});
    const postID=randomUUID();channel.on('postgres_changes',{event:'INSERT',schema:'public',table:'ff_posts',filter:'group_id=eq.'+isolated},e=>{if(e.new.id===postID)received()});
-   await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('Realtime subscription timeout')),20000);channel.subscribe(status=>{if(status==='SUBSCRIBED'){clearTimeout(timeout);resolve()}})});
+   await new Promise((resolve,reject)=>{
+    const timeout=setTimeout(()=>reject(Error('PostgreSQL subscription not ready')),40000);
+    channel.on('system',{},msg=>{
+     console.log('Realtime system:',msg.extension,msg.status,String(msg.message||'').slice(0,180));
+     if(msg.extension==='postgres_changes'&&msg.status==='ok'){clearTimeout(timeout);resolve()}
+    }).subscribe(status=>console.log('Realtime channel:',status));
+   });
    ok(await a.from('ff_posts').insert({id:postID,group_id:isolated,body:'QA Realtime'}),'live post');
    let timeout;try{await Promise.race([pending,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Realtime delivery timeout')),15000)})])}finally{clearTimeout(timeout)}
    ok(await b.from('ff_replies').insert({group_id:isolated,post_id:postID,body:'QA reply'}),'reply');
