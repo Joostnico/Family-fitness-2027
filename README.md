@@ -8,8 +8,12 @@ Family Fitness Challenge 2027
 
 1. Open je persoonlijke activatielink. Kies een weergavenaam en een wachtwoord van minimaal twaalf tekens. Bewaar de inlognaam die daarna verschijnt in je wachtwoordmanager. De vier oorspronkelijke familieleden kunnen in elke volgorde beginnen.
 2. Open **Instellingen**. Kies je niveau en tijdzone. Met **Extra grote tekst** vergroot je de interface. Kies bij revalidatie **Eigen programma van de fysiotherapeut** om je afgesproken activiteit of rustdag te registreren.
-3. Je kalender begint op 1 januari 2027. Je kunt het jaar vooraf bekijken. Vanaf de gekozen dag kun je één keer per persoon en groep je dagdoel afvinken en de werkelijke minuten invullen. De timer kun je direct gebruiken. Via **Oefeningen** vind je illustraties en links naar Engelstalige instructievideo’s van NHS en British Heart Foundation.
+3. Je kalender begint op 1 januari 2027. Je kunt het jaar vooraf bekijken. Vanaf de gekozen dag kun je één keer per persoon en groep je dagdoel afvinken en je herhalingen of actieve seconden vastleggen. De sessietijd in minuten is optioneel. De timer kun je direct gebruiken. Via **Oefeningen** vind je illustraties en links naar Engelstalige instructievideo’s per beweging.
 4. Via **Feed → Bericht plaatsen → Foto toevoegen** kun je een foto kiezen of de camera openen. Je bericht en eventuele foto zijn zichtbaar voor de leden van de actieve groep. **Album** verzamelt de foto’s van die groep.
+
+## Kracht en spieruithoudingsvermogen
+
+In het jaaroverzicht staan de oefeningen voor Beginner, Gemiddeld en Gevorderd naast elkaar. Bij een vast maandtotaal verdeelt de kalender de herhalingen of actieve seconden over de dagen van de maand, met zondag als hersteldag. Je kunt korte sets combineren en op elke dag extra rust registreren. Bij een oefening zonder genoemd maandtotaal kies je de hoeveelheid zelf. De adventchallenge herhaalt van 1 tot en met 24 december de eerdere bewegingen op je eigen niveau. De resterende dagen staan als herstel gepland.
 
 ## Op je telefoon installeren
 
